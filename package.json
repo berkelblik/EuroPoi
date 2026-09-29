@@ -1,6 +1,7 @@
 {
   "name": "europoi",
   "version": "1.0.0",
+  "license": "GPL-3.0-only",
   "description": "EuroPoi \u2014 Points of Interest voor fietsers en wandelaars",
   "keywords": [
     "europoi",
