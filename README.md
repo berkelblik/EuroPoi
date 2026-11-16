@@ -1,6 +1,6 @@
 # EuroPoi
 
-EuroPoi is een Progressive Web App=toepassing (PWA) voor fietsers en wandelaars die via GPS-triggered audiocommentaar informatie geeft bij Points of Interest (POIs).
+EuroPoi is een Progressive WebApp (PWA) voor fietsers en wandelaars die via GPS-triggered audiocommentaar informatie geeft bij Points of Interest (POIs).
 
 ## Functies
 
