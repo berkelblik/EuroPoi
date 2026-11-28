@@ -374,6 +374,7 @@ GEDRAGSREGELS:
 const LANG = {
   nl: {
     welcome: "Hallo! Ik ben de EuroPoi assistent. Voer je Anthropic API-sleutel in om vragen te stellen over het gebruik van de app.",
+    welcomeMet: "Hallo! Ik ben de EuroPoi assistent. Stel gerust je vraag over het gebruik van de app.",
     placeholder: "Stel je vraag...",
     sub: "Stel je vraag over het gebruik van EuroPoi",
     geenSleutel: "Om vragen te stellen heb je een eigen Anthropic API-sleutel nodig. Een sleutel kost slechts enkele centen per gesprek en is gratis aan te maken via <a href='https://console.anthropic.com' target='_blank'>console.anthropic.com</a>. Voer je sleutel in via de knop hierboven.",
@@ -397,6 +398,7 @@ const LANG = {
   },
   en: {
     welcome: "Hello! I'm the EuroPoi assistant. Enter your Anthropic API key to ask questions about using the app.",
+    welcomeMet: "Hello! I'm the EuroPoi assistant. Feel free to ask anything about using the app.",
     placeholder: "Ask your question...",
     sub: "Ask your question about EuroPoi",
     geenSleutel: "To ask questions you need your own Anthropic API key. A key costs only a few cents per conversation and is free to create at <a href='https://console.anthropic.com' target='_blank'>console.anthropic.com</a>. Enter your key using the button above.",
@@ -420,6 +422,7 @@ const LANG = {
   },
   de: {
     welcome: "Hallo! Ich bin der EuroPoi-Assistent. Gib deinen Anthropic API-Schlüssel ein, um Fragen zur App zu stellen.",
+    welcomeMet: "Hallo! Ich bin der EuroPoi-Assistent. Stell gerne deine Frage zur Nutzung der App.",
     placeholder: "Stelle deine Frage...",
     sub: "Stelle deine Frage zur Nutzung von EuroPoi",
     geenSleutel: "Um Fragen zu stellen, benötigst du einen eigenen Anthropic API-Schlüssel. Ein Schlüssel kostet nur wenige Cent pro Gespräch. Erhältlich unter <a href='https://console.anthropic.com' target='_blank'>console.anthropic.com</a>.",
@@ -443,6 +446,7 @@ const LANG = {
   },
   fr: {
     welcome: "Bonjour! Je suis l'assistant EuroPoi. Entrez votre clé API Anthropic pour poser des questions sur l'application.",
+    welcomeMet: "Bonjour! Je suis l'assistant EuroPoi. Posez-moi vos questions sur l'utilisation de l'application.",
     placeholder: "Posez votre question...",
     sub: "Posez votre question sur l'utilisation d'EuroPoi",
     geenSleutel: "Pour poser des questions, vous avez besoin de votre propre clé API Anthropic. Une clé coûte quelques centimes par conversation. Disponible sur <a href='https://console.anthropic.com' target='_blank'>console.anthropic.com</a>.",
@@ -466,6 +470,7 @@ const LANG = {
   },
   es: {
     welcome: "¡Hola! Soy el asistente de EuroPoi. Introduce tu clave API de Anthropic para hacer preguntas sobre la app.",
+    welcomeMet: "¡Hola! Soy el asistente de EuroPoi. Pregúntame lo que quieras sobre el uso de la app.",
     placeholder: "Haz tu pregunta...",
     sub: "Haz tu pregunta sobre el uso de EuroPoi",
     geenSleutel: "Para hacer preguntas necesitas tu propia clave API de Anthropic. Cuesta solo unos céntimos por conversación. Disponible en <a href='https://console.anthropic.com' target='_blank'>console.anthropic.com</a>.",
@@ -489,6 +494,7 @@ const LANG = {
   },
   it: {
     welcome: "Ciao! Sono l'assistente EuroPoi. Inserisci la tua chiave API Anthropic per fare domande sull'app.",
+    welcomeMet: "Ciao! Sono l'assistente EuroPoi. Chiedimi pure qualsiasi cosa sull'uso dell'app.",
     placeholder: "Fai la tua domanda...",
     sub: "Fai la tua domanda sull'uso di EuroPoi",
     geenSleutel: "Per fare domande hai bisogno della tua chiave API Anthropic. Costa solo pochi centesimi per conversazione. Disponibile su <a href='https://console.anthropic.com' target='_blank'>console.anthropic.com</a>.",
@@ -731,7 +737,7 @@ inputEl.addEventListener("input", () => {
 });
 
 setLang("nl");
-addMsg("bot", LANG.nl.welcome);
+addMsg("bot", heeftSleutel() ? LANG.nl.welcomeMet : LANG.nl.welcome);
 </script>
 </body>
 </html>
