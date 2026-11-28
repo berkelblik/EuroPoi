@@ -239,7 +239,9 @@ CSV-BESTAND (POI-invoer):
 - Facultatief: lat, lng (worden berekend uit pluscode), desc, category, radius, mp3
 - Tekstvelden met komma's: omring met dubbele aanhalingstekens: "Eisenach, Bachhaus"
 - Pluscode is leidend voor locatiebepaling
-- Meerdere categorieën per POI: voeg extra rijen toe met dezelfde pluscode
+- Meerdere categorieën per POI: zet alle categorieën in het veld category, gescheiden door een verticale streep (|), bijv. "Gelderse verhalen|Natuur"
+- Spaties rond de | mogen ("Gelderse verhalen | Natuur" werkt ook)
+- Oude bestanden met per categorie een extra rij met dezelfde pluscode worden bij het inlezen nog steeds goed samengevoegd
 - Eerste categorie per POI is de primaire categorie
 - Radius 0 = standaard: wandelaar 30m, fietser 100m, motorrijder 160m
 - mp3: directe URL naar audiobestand (Dropbox, Google Drive)
@@ -264,16 +266,25 @@ IMPORTEREN:
 - Tik op IMPORT knop in de app
 - Selecteer CSV-bestand
 - POIs verschijnen direct op de kaart
-- Duplicaten worden samengevoegd op basis van pluscode
+- Elke POI staat op één regel; meerdere categorieën staan in één veld, gescheiden door | (spaties rond de | mogen)
+- Duplicaten worden samengevoegd op basis van pluscode (ook oude bestanden met een extra regel per categorie)
 
 EXPORTEREN:
-- Tik op EXPORT knop (alleen zichtbaar na PIN invoer)
-- Ontvangt CSV met alle huidige POIs
+- Tik op EXPORT knop; het exportvenster opent
+- Kies het formaat: CSV, GPX of CSV + GPX
+- Kies wat je exporteert: Alle POIs of een Selectie
+- Selectie maken: kies "selecteer POIs", vink de gewenste POIs aan en tik in de groene selectiebalk op "Klaar — exporteren"
+- Na het exporteren stopt de selectiemodus vanzelf
+- Na elke export verschijnt een melding "x van de y POIs geëxporteerd" met het gekozen formaat
+- In het CSV-bestand staat elke POI op één regel; heeft een POI meerdere categorieën, dan staan die in één veld gescheiden door |, bijv. "Gelderse verhalen|Natuur"
+- In een GPX-bestand wordt alleen de eerste (primaire) categorie meegegeven
+- Lite-versie van de Android-app: de EXPORT knop is eerst verborgen en verschijnt pas na ontgrendelen met PIN (zie PIN / ADMIN MODE); de volledige versie toont de EXPORT knop altijd
 
 PIN / ADMIN MODE:
 - 3x tikken op het EuroPoi-logo linksboven
 - PIN invoeren (4 cijfers, uniek per gebruiker)
 - Ontgrendelt: Export knop, Route-menu
+- In de Lite-versie van de Android-app blijft de Export knop na één keer ontgrendelen blijvend zichtbaar op dat toestel
 
 ROUTE MENU (na PIN):
 - GPX Route invoer: laad GPX-routebestand
