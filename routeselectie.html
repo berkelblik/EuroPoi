@@ -62,14 +62,13 @@
 <main>
   <!-- STAP 1: masterlijst -->
   <section class="kaart">
-    <h2><span class="stap">1</span> POI-masterlijst laden (EuroPoi-CSV)</h2>
+    <h2><span class="stap">1</span> POI-masterlijst</h2>
+    <p class="info" id="masterInfo" style="margin:0 0 10px">De EuroPoi-collectie wordt opgehaald&hellip;</p>
     <div class="rij">
-      <label class="knop" for="masterBestand">Kies masterlijst&hellip;</label>
+      <button class="licht" id="herlaadMaster">Collectie opnieuw ophalen</button>
+      <label class="knop" for="masterBestand" style="background:#e0e7ff;color:#1e3a8a">Of kies een eigen CSV-bestand&hellip;</label>
       <input type="file" id="masterBestand" accept=".csv,text/csv">
-      <label class="klein"><input type="checkbox" id="onthoudMaster"> Onthoud de masterlijst in deze browser</label>
-      <button class="licht" id="vergeetMaster" hidden>Vergeet opgeslagen masterlijst</button>
     </div>
-    <p class="info" id="masterInfo">Nog geen masterlijst geladen.</p>
   </section>
 
   <!-- STAP 2: route -->
@@ -227,7 +226,11 @@ let route = [];       // [[lat, lng], ...]
 let routeKm = [];     // cumulatieve afstand in meters per routepunt
 let routeNaam = "";
 let resultaat = [];   // [{poi, dist, km, aan}]
-const OPSLAG = "europoi-routeselectie-master";
+// Gepubliceerde CSV van het tabblad "Collectie" in de Google Sheet EuroPoiCollectie.
+// Peter werkt alleen de Sheet bij; Google ververst deze link binnen enkele minuten.
+const COLLECTIE_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZ2CLZebyrhn0jwUXf3BzwS8puaIrrnnBelX5vvdv1rlPQWd9i5hjIf_YvPsh3XJbny_NReLVi1uq7/pub?gid=398208006&single=true&output=csv";
+// Laatst opgehaalde collectie, als reserve voor als Google even niet bereikbaar is.
+const OPSLAG = "europoi-routeselectie-collectie";
 
 const $ = (id) => document.getElementById(id);
 
@@ -257,6 +260,7 @@ function leesMaster(tekst) {
   let overgeslagen = 0, ongeldigePlus = 0;
   for (const regel of regels.slice(1)) {
     const cols = parseCSVLine(regel, sep);
+    if (cols.every((c) => !c.replace(/"/g, "").trim())) continue; // lege regel
     const get = (i) => (i > -1 ? (cols[i] || "").trim() : "");
     // De pluscode (OLC) is leidend, net als in de app: als die geldig is,
     // worden lat/lng daaruit berekend (midden van het pluscode-vak).
@@ -303,15 +307,13 @@ function laadMasterTekst(tekst, bron) {
       `<span class="ok">&#10003; ${master.length} POI's geladen</span> uit ${r.regels} regels (${bron})` +
       (r.overgeslagen ? ` &middot; <span class="fout">${r.overgeslagen} regels zonder geldige coördinaten overgeslagen</span>` : "") +
       (r.ongeldigePlus ? ` &middot; <span class="fout">${r.ongeldigePlus} ongeldige pluscodes, berekend uit lat/lng</span>` : "");
-    if ($("onthoudMaster").checked) {
-      try { localStorage.setItem(OPSLAG, tekst); $("vergeetMaster").hidden = false; }
-      catch (e) { $("masterInfo").innerHTML += ` &middot; <span class="fout">opslaan in de browser lukte niet</span>`; }
-    }
     bereken();
+    return true;
   } catch (e) {
     master = [];
     $("masterInfo").innerHTML = `<span class="fout">&#10007; Masterlijst niet gelezen: ${e.message}</span>`;
     bereken();
+    return false;
   }
 }
 
@@ -324,23 +326,31 @@ $("masterBestand").addEventListener("change", (e) => {
   e.target.value = "";
 });
 
-$("onthoudMaster").addEventListener("change", (e) => {
-  if (!e.target.checked) return;
-  // Als er al een lijst geladen is, die meteen bewaren
-  if (master.length) {
-    const tekst = maakCSV(master.map((poi) => ({ poi })), "behoud", "");
-    try { localStorage.setItem(OPSLAG, tekst); $("vergeetMaster").hidden = false; } catch (err) {}
+// Collectie ophalen uit de gepubliceerde Google Sheet
+async function haalCollectie() {
+  $("masterInfo").textContent = "De EuroPoi-collectie wordt opgehaald\u2026";
+  try {
+    const resp = await fetch(COLLECTIE_URL, { cache: "no-store" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const tekst = await resp.text();
+    if (/^\s*<(!doctype|html)/i.test(tekst)) throw new Error("Google gaf een webpagina terug in plaats van een CSV");
+    const tijd = new Date().toLocaleString("nl-NL", { dateStyle: "short", timeStyle: "short" });
+    if (laadMasterTekst(tekst, `EuroPoi-collectie, opgehaald ${tijd}`)) {
+      try { localStorage.setItem(OPSLAG, JSON.stringify({ tekst, tijd })); } catch (e) {}
+    }
+  } catch (err) {
+    let reserve = null;
+    try { reserve = JSON.parse(localStorage.getItem(OPSLAG) || "null"); } catch (e) {}
+    if (reserve && reserve.tekst) {
+      laadMasterTekst(reserve.tekst, `bewaarde kopie van ${reserve.tijd}`);
+      $("masterInfo").innerHTML += ` &middot; <span class="fout">ophalen lukte nu niet (${escHtml(err.message)})</span>`;
+    } else {
+      $("masterInfo").innerHTML = `<span class="fout">&#10007; De collectie kon niet worden opgehaald (${escHtml(err.message)}).</span> Kies hieronder zelf een CSV-bestand.`;
+    }
   }
-});
+}
 
-$("vergeetMaster").addEventListener("click", () => {
-  localStorage.removeItem(OPSLAG);
-  $("vergeetMaster").hidden = true;
-  $("onthoudMaster").checked = false;
-  $("masterInfo").textContent = master.length
-    ? `${master.length} POI's geladen (niet meer opgeslagen in deze browser).`
-    : "Nog geen masterlijst geladen.";
-});
+$("herlaadMaster").addEventListener("click", haalCollectie);
 
 // ─── GPX INLEZEN ──────────────────────────────────────────────────────────
 function leesGpx(tekst, bestandsnaam) {
@@ -535,14 +545,8 @@ $("allesUit").addEventListener("click", () => { resultaat.forEach((r) => (r.aan 
 
 // ─── START ────────────────────────────────────────────────────────────────
 (function start() {
-  let opgeslagen = null;
-  try { opgeslagen = localStorage.getItem(OPSLAG); } catch (e) {}
   tekenKaart();
-  if (opgeslagen) {
-    $("onthoudMaster").checked = true;
-    $("vergeetMaster").hidden = false;
-    laadMasterTekst(opgeslagen, "opgeslagen in deze browser");
-  }
+  haalCollectie();
 })();
 </script>
 </body>
