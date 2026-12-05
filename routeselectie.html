@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EuroPoi Routeselectie</title>
+<link rel="icon" href="favicon.ico">
+<!--
+  EuroPoi Routeselectie
+  Kiest uit een POI-masterlijst (EuroPoi-CSV) de POI's die binnen een gekozen
+  afstand van een GPX-route liggen en levert die als EuroPoi-CSV.
+  Alles gebeurt in de browser: er wordt niets naar een server gestuurd.
+  Copyright (C) 2025-2026 Peter Drukker. Licentie: GPL-3.0-only.
+-->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+  integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<style>
+  :root { --blauw:#2563eb; --groen:#16a34a; --rood:#dc2626; --grijs:#6b7280; --rand:#e5e7eb; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:#111827; background:#f9fafb; }
+  header { background:var(--blauw); color:#fff; padding:14px 18px; display:flex; align-items:center; gap:12px; }
+  header img { width:36px; height:36px; border-radius:8px; background:#fff; }
+  header h1 { font-size:1.25rem; margin:0; }
+  header p { margin:2px 0 0; font-size:.85rem; opacity:.9; }
+  main { max-width:1100px; margin:0 auto; padding:16px; display:grid; gap:16px; }
+  .kaart { background:#fff; border:1px solid var(--rand); border-radius:12px; padding:16px; }
+  .kaart h2 { font-size:1rem; margin:0 0 10px; display:flex; align-items:center; gap:8px; }
+  .stap { background:var(--blauw); color:#fff; border-radius:50%; width:24px; height:24px; display:inline-flex; align-items:center; justify-content:center; font-size:.8rem; }
+  .rij { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  .info { font-size:.9rem; color:var(--grijs); margin:8px 0 0; }
+  .ok { color:var(--groen); } .fout { color:var(--rood); }
+  label.knop, button { background:var(--blauw); color:#fff; border:0; border-radius:8px; padding:9px 14px; font-size:.95rem; cursor:pointer; display:inline-block; }
+  button.licht { background:#e0e7ff; color:#1e3a8a; }
+  button:disabled { background:#9ca3af; cursor:not-allowed; }
+  input[type=file] { display:none; }
+  input[type=number], input[type=text], select { padding:8px; border:1px solid #d1d5db; border-radius:8px; font-size:.95rem; }
+  input[type=number] { width:110px; }
+  input[type=range] { width:220px; }
+  #kaart { height:420px; border-radius:10px; border:1px solid var(--rand); }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--rand); vertical-align:top; }
+  th { background:#f3f4f6; position:sticky; top:0; }
+  td.getal { text-align:right; white-space:nowrap; }
+  .tabelvak { max-height:420px; overflow:auto; border:1px solid var(--rand); border-radius:8px; }
+  .klein { font-size:.8rem; color:var(--grijs); }
+  .samenvatting { font-weight:600; }
+  footer { text-align:center; font-size:.8rem; color:var(--grijs); padding:16px; }
+</style>
+</head>
+<body>
+<header>
+  <img src="EuroPoiLogo.png" alt="" onerror="this.style.display='none'">
+  <div>
+    <h1>EuroPoi Routeselectie</h1>
+    <p>Kies uit je POI-masterlijst de POI's langs een GPX-route en bewaar ze als EuroPoi-CSV.</p>
+  </div>
+  <a id="volledigScherm" href="routeselectie.html" target="_blank" rel="noopener" hidden
+     style="margin-left:auto;color:#fff;font-size:.85rem;white-space:nowrap">Open in nieuw venster &#8599;</a>
+</header>
+
+<main>
+  <!-- STAP 1: masterlijst -->
+  <section class="kaart">
+    <h2><span class="stap">1</span> POI-masterlijst</h2>
+    <p class="info" id="masterInfo" style="margin:0 0 10px">De EuroPoi-collectie wordt opgehaald&hellip;</p>
+    <div class="rij">
+      <button class="licht" id="herlaadMaster">Collectie opnieuw ophalen</button>
+      <label class="knop" for="masterBestand" style="background:#e0e7ff;color:#1e3a8a">Of kies een eigen CSV-bestand&hellip;</label>
+      <input type="file" id="masterBestand" accept=".csv,text/csv">
+    </div>
+  </section>
+
+  <!-- STAP 2: route -->
+  <section class="kaart">
+    <h2><span class="stap">2</span> GPX-route laden</h2>
+    <div class="rij">
+      <label class="knop" for="gpxBestand">Kies GPX-bestand&hellip;</label>
+      <input type="file" id="gpxBestand" accept=".gpx,application/gpx+xml,text/xml">
+    </div>
+    <p class="info" id="gpxInfo">Nog geen route geladen.</p>
+  </section>
+
+  <!-- STAP 3: afstand en categorie -->
+  <section class="kaart">
+    <h2><span class="stap">3</span> Afstand tot de route</h2>
+    <div class="rij">
+      <input type="range" id="afstandSchuif" min="50" max="5000" step="50" value="500">
+      <input type="number" id="afstandGetal" min="1" max="50000" step="50" value="500"> meter
+    </div>
+    <div class="rij" style="margin-top:12px">
+      <label for="catModus">Categorie in de uitvoer:</label>
+      <select id="catModus">
+        <option value="behoud">Categorie uit de masterlijst behouden</option>
+        <option value="erbij">Routenaam als extra categorie toevoegen</option>
+        <option value="vervang">Categorie vervangen door de routenaam</option>
+      </select>
+      <input type="text" id="routeCat" placeholder="Routenaam" size="28">
+    </div>
+    <p class="info">De routenaam wordt in EuroPoi gebruikt om POI's aan een route te koppelen via de categorie.</p>
+  </section>
+
+  <!-- KAART -->
+  <section class="kaart">
+    <h2>Kaart</h2>
+    <div id="kaart"></div>
+    <p class="klein">Blauwe lijn: route. Groen: geselecteerde POI. Grijs: overige POI's uit de masterlijst.</p>
+  </section>
+
+  <!-- STAP 4: resultaat -->
+  <section class="kaart">
+    <h2><span class="stap">4</span> Resultaat</h2>
+    <p class="samenvatting" id="samenvatting">Laad een masterlijst en een route.</p>
+    <div class="rij" style="margin-bottom:10px">
+      <button id="allesAan" class="licht">Alles aanvinken</button>
+      <button id="allesUit" class="licht">Alles uitvinken</button>
+      <button id="downloadKnop" disabled>Download EuroPoi-CSV</button>
+    </div>
+    <div class="tabelvak">
+      <table>
+        <thead>
+          <tr><th></th><th>Km op route</th><th>Afstand</th><th>Naam</th><th>Categorie</th></tr>
+        </thead>
+        <tbody id="resultaat"></tbody>
+      </table>
+    </div>
+    <p class="klein">"Km op route" is de afstand vanaf het startpunt van de route tot het punt waar de POI het dichtst bij de route ligt. De lijst staat in rijvolgorde.</p>
+  </section>
+</main>
+
+<footer>
+  EuroPoi Routeselectie &middot; je bestanden blijven op je eigen apparaat &middot;
+  <a href="https://www.europoi.nl">www.europoi.nl</a> &middot; GPL-3.0-only
+</footer>
+
+<script>
+"use strict";
+
+// ─── HULPFUNCTIES (overgenomen uit src/geoUtils.js van de app) ─────────────
+const isNum = (n) => typeof n === "number" && isFinite(n);
+const A26 = "23456789CFGHJMPQRVWX";
+
+function encPlus(lat, lng) {
+  if (!isNum(lat) || !isNum(lng)) return "";
+  let la = Math.min(Math.max(lat, -90), 89.999999) + 90;
+  let lo = Math.min(Math.max(lng, -180), 179.999999) + 180;
+  let c = "";
+  for (let i = 0; i < 5; i++) {
+    const p = 20 ** (1 - i);
+    c += A26[Math.floor(la / p)] + A26[Math.floor(lo / p)];
+    la %= p; lo %= p;
+    if (i === 3) c += "+";
+  }
+  return c;
+}
+
+function decPlus(code) {
+  if (!code) return null;
+  const cl = code.replace("+", "").trim().toUpperCase();
+  if (cl.length < 10) return null;
+  let la = 0, lo = 0;
+  for (let i = 0; i < 5; i++) {
+    const d1 = A26.indexOf(cl[i * 2]), d2 = A26.indexOf(cl[i * 2 + 1]);
+    if (d1 < 0 || d2 < 0) return null;
+    const p = 20 ** (1 - i);
+    la += d1 * p; lo += d2 * p;
+  }
+  return { lat: parseFloat((la - 90).toFixed(6)), lng: parseFloat((lo - 180).toFixed(6)) };
+}
+
+const normPlus = (s) => (s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+function parseCoord(s) {
+  if (!s) return NaN;
+  const clean = s.trim().replace(/^"+|"+$/g, "");
+  const v = Number(clean);
+  if (!isNaN(v)) return v;
+  return Number(clean.replace(",", "."));
+}
+
+// Splitst een CSV-regel op ';' (of ',' als het bestand dat gebruikt),
+// en respecteert tekst tussen dubbele aanhalingstekens.
+function parseCSVLine(line, sep) {
+  const cols = [];
+  let cur = "", inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') {
+      if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+      else inQ = !inQ;
+    } else if (ch === sep && !inQ) { cols.push(cur.trim()); cur = ""; }
+    else cur += ch;
+  }
+  cols.push(cur.trim());
+  return cols;
+}
+
+// Splitst CSV-tekst in regels, maar niet binnen aanhalingstekens.
+function splitRegels(tekst) {
+  const regels = [];
+  let cur = "", inQ = false;
+  for (let i = 0; i < tekst.length; i++) {
+    const ch = tekst[i];
+    if (ch === '"') inQ = !inQ;
+    if ((ch === "\n" || ch === "\r") && !inQ) {
+      if (ch === "\r" && tekst[i + 1] === "\n") i++;
+      if (cur.trim()) regels.push(cur);
+      cur = "";
+    } else cur += ch;
+  }
+  if (cur.trim()) regels.push(cur);
+  return regels;
+}
+
+// Afstand in meters tussen twee punten (haversine)
+function hav(la1, lo1, la2, lo2) {
+  const R = 6371e3, r = (x) => (x * Math.PI) / 180;
+  const a = Math.sin(r(la2 - la1) / 2) ** 2 +
+    Math.cos(r(la1)) * Math.cos(r(la2)) * Math.sin(r(lo2 - lo1) / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+// ─── TOESTAND ─────────────────────────────────────────────────────────────
+let master = [];      // [{key, lat, lng, pluscode, name, desc, categories[], radius, mp3}]
+let route = [];       // [[lat, lng], ...]
+let routeKm = [];     // cumulatieve afstand in meters per routepunt
+let routeNaam = "";
+let resultaat = [];   // [{poi, dist, km, aan}]
+// Gepubliceerde CSV van het tabblad "Collectie" in de Google Sheet EuroPoiCollectie.
+// Peter werkt alleen de Sheet bij; Google ververst deze link binnen enkele minuten.
+const COLLECTIE_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vSZ2CLZebyrhn0jwUXf3BzwS8puaIrrnnBelX5vvdv1rlPQWd9i5hjIf_YvPsh3XJbny_NReLVi1uq7/pub?gid=398208006&single=true&output=csv";
+// Laatst opgehaalde collectie, als reserve voor als Google even niet bereikbaar is.
+const OPSLAG = "europoi-routeselectie-collectie";
+
+const $ = (id) => document.getElementById(id);
+
+// ─── MASTERLIJST INLEZEN ──────────────────────────────────────────────────
+function leesMaster(tekst) {
+  tekst = tekst.replace(/^﻿/, "");
+  const regels = splitRegels(tekst);
+  if (regels.length < 2) throw new Error("het bestand bevat te weinig regels");
+  const sep = (regels[0].match(/;/g) || []).length >= (regels[0].match(/,/g) || []).length ? ";" : ",";
+  const kop = parseCSVLine(regels[0], sep).map((c) => c.toLowerCase().replace(/"/g, ""));
+  const ix = { lat: -1, lng: -1, plus: -1, name: -1, desc: -1, cat: -1, rad: -1, mp3: -1 };
+  kop.forEach((x, i) => {
+    if (x.includes("lat")) ix.lat = i;
+    else if (x.includes("lng") || x.includes("lon")) ix.lng = i;
+    else if (x.includes("plus")) ix.plus = i;
+    else if (x.includes("name") || x.includes("naam")) ix.name = i;
+    else if (x.includes("desc") || x.includes("besch")) ix.desc = i;
+    else if (x.includes("cat")) ix.cat = i;
+    else if (x.includes("rad")) ix.rad = i;
+    else if (x.includes("mp3") || x.includes("audio") || x.includes("link")) ix.mp3 = i;
+  });
+  if (ix.plus < 0 && (ix.lat < 0 || ix.lng < 0))
+    throw new Error("geen kolommen lat/lng of pluscode gevonden in de kopregel");
+
+  // Eén POI kan meerdere regels hebben (één per categorie), net als in de app.
+  const perSleutel = new Map();
+  let overgeslagen = 0, ongeldigePlus = 0;
+  for (const regel of regels.slice(1)) {
+    const cols = parseCSVLine(regel, sep);
+    if (cols.every((c) => !c.replace(/"/g, "").trim())) continue; // lege regel
+    const get = (i) => (i > -1 ? (cols[i] || "").trim() : "");
+    // De pluscode (OLC) is leidend, net als in de app: als die geldig is,
+    // worden lat/lng daaruit berekend (midden van het pluscode-vak).
+    // Alleen als er geen geldige pluscode is, gelden de lat/lng-kolommen.
+    let lat = parseCoord(get(ix.lat)), lng = parseCoord(get(ix.lng));
+    let plus = get(ix.plus);
+    const d = plus ? decPlus(plus) : null;
+    if (d) {
+      lat = parseFloat((d.lat + 0.0000625).toFixed(7));
+      lng = parseFloat((d.lng + 0.0000625).toFixed(7));
+    } else if (plus && isNum(lat) && isNum(lng)) {
+      plus = ""; // ongeldige pluscode: opnieuw berekenen uit lat/lng
+      ongeldigePlus++;
+    }
+    if (!isNum(lat) || !isNum(lng)) { overgeslagen++; continue; }
+    if (!plus) plus = encPlus(lat, lng);
+    // Sleutel = pluscode + naam: twee verschillende POI's met toevallig dezelfde
+    // pluscode blijven zo apart; dezelfde POI met meerdere categorieën wordt één.
+    const naam = get(ix.name) || "POI";
+    const key = normPlus(plus) + "|" + naam.toLowerCase();
+    const cat = get(ix.cat);
+    if (perSleutel.has(key)) {
+      const p = perSleutel.get(key);
+      if (cat && !p.categories.includes(cat)) p.categories.push(cat);
+    } else {
+      perSleutel.set(key, {
+        key, lat, lng, pluscode: plus,
+        name: naam,
+        desc: get(ix.desc),
+        categories: cat ? [cat] : [],
+        radius: parseInt(get(ix.rad), 10) || 0,
+        mp3: get(ix.mp3),
+      });
+    }
+  }
+  return { pois: Array.from(perSleutel.values()), regels: regels.length - 1, overgeslagen, ongeldigePlus };
+}
+
+function laadMasterTekst(tekst, bron) {
+  try {
+    const r = leesMaster(tekst);
+    master = r.pois;
+    $("masterInfo").innerHTML =
+      `<span class="ok">&#10003; ${master.length} POI's geladen</span> uit ${r.regels} regels (${bron})` +
+      (r.overgeslagen ? ` &middot; <span class="fout">${r.overgeslagen} regels zonder geldige coördinaten overgeslagen</span>` : "") +
+      (r.ongeldigePlus ? ` &middot; <span class="fout">${r.ongeldigePlus} ongeldige pluscodes, berekend uit lat/lng</span>` : "");
+    bereken();
+    return true;
+  } catch (e) {
+    master = [];
+    $("masterInfo").innerHTML = `<span class="fout">&#10007; Masterlijst niet gelezen: ${e.message}</span>`;
+    bereken();
+    return false;
+  }
+}
+
+$("masterBestand").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => laadMasterTekst(rd.result, f.name);
+  rd.readAsText(f, "utf-8");
+  e.target.value = "";
+});
+
+// Collectie ophalen uit de gepubliceerde Google Sheet
+async function haalCollectie() {
+  $("masterInfo").textContent = "De EuroPoi-collectie wordt opgehaald\u2026";
+  try {
+    const resp = await fetch(COLLECTIE_URL, { cache: "no-store" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const tekst = await resp.text();
+    if (/^\s*<(!doctype|html)/i.test(tekst)) throw new Error("Google gaf een webpagina terug in plaats van een CSV");
+    const tijd = new Date().toLocaleString("nl-NL", { dateStyle: "short", timeStyle: "short" });
+    if (laadMasterTekst(tekst, `EuroPoi-collectie, opgehaald ${tijd}`)) {
+      try { localStorage.setItem(OPSLAG, JSON.stringify({ tekst, tijd })); } catch (e) {}
+    }
+  } catch (err) {
+    let reserve = null;
+    try { reserve = JSON.parse(localStorage.getItem(OPSLAG) || "null"); } catch (e) {}
+    if (reserve && reserve.tekst) {
+      laadMasterTekst(reserve.tekst, `bewaarde kopie van ${reserve.tijd}`);
+      $("masterInfo").innerHTML += ` &middot; <span class="fout">ophalen lukte nu niet (${escHtml(err.message)})</span>`;
+    } else {
+      $("masterInfo").innerHTML = `<span class="fout">&#10007; De collectie kon niet worden opgehaald (${escHtml(err.message)}).</span> Kies hieronder zelf een CSV-bestand.`;
+    }
+  }
+}
+
+$("herlaadMaster").addEventListener("click", haalCollectie);
+
+// ─── GPX INLEZEN ──────────────────────────────────────────────────────────
+function leesGpx(tekst, bestandsnaam) {
+  const xml = new DOMParser().parseFromString(tekst, "text/xml");
+  if (xml.getElementsByTagName("parsererror").length) throw new Error("dit is geen geldig GPX-bestand");
+  // Voorkeur: track (trkpt); anders route (rtept).
+  let punten = Array.from(xml.getElementsByTagName("trkpt"));
+  let soort = "track";
+  if (!punten.length) { punten = Array.from(xml.getElementsByTagName("rtept")); soort = "route"; }
+  const pts = punten
+    .map((p) => [Number(p.getAttribute("lat")), Number(p.getAttribute("lon"))])
+    .filter(([a, b]) => isNum(a) && isNum(b));
+  if (pts.length < 2) throw new Error("geen track- of routepunten gevonden (waypoints alleen tellen niet als route)");
+  const naamEl = xml.querySelector("trk > name, rte > name, metadata > name");
+  const naam = (naamEl && naamEl.textContent.trim()) || bestandsnaam.replace(/\.gpx$/i, "");
+  return { pts, naam, soort };
+}
+
+$("gpxBestand").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const r = leesGpx(rd.result, f.name);
+      route = r.pts;
+      routeNaam = r.naam;
+      routeKm = [0];
+      for (let i = 1; i < route.length; i++)
+        routeKm.push(routeKm[i - 1] + hav(route[i - 1][0], route[i - 1][1], route[i][0], route[i][1]));
+      $("routeCat").value = routeNaam;
+      $("gpxInfo").innerHTML = `<span class="ok">&#10003; "${escHtml(routeNaam)}"</span>: ${route.length} ${r.soort}punten, ` +
+        `${(routeKm[routeKm.length - 1] / 1000).toFixed(1).replace(".", ",")} km`;
+    } catch (err) {
+      route = []; routeKm = []; routeNaam = "";
+      $("gpxInfo").innerHTML = `<span class="fout">&#10007; GPX niet gelezen: ${err.message}</span>`;
+    }
+    bereken();
+  };
+  rd.readAsText(f, "utf-8");
+  e.target.value = "";
+});
+
+// ─── AFSTAND TOT DE ROUTE ─────────────────────────────────────────────────
+// Kortste afstand van een punt tot de routelijn. Per segment wordt het punt
+// geprojecteerd in een lokaal vlak (lengtegraad gecorrigeerd voor de
+// breedtegraad), daarna wordt de echte afstand met haversine berekend.
+function afstandTotRoute(lat, lng) {
+  let best = Infinity, bestKm = 0;
+  const cosLat = Math.cos((lat * Math.PI) / 180);
+  for (let i = 0; i < route.length - 1; i++) {
+    const [la1, lo1] = route[i], [la2, lo2] = route[i + 1];
+    const dx = (lo2 - lo1) * cosLat, dy = la2 - la1;
+    const len2 = dx * dx + dy * dy;
+    let t = len2 === 0 ? 0 : (((lng - lo1) * cosLat) * dx + (lat - la1) * dy) / len2;
+    t = Math.max(0, Math.min(1, t));
+    const pLat = la1 + t * (la2 - la1), pLng = lo1 + t * (lo2 - lo1);
+    const d = hav(lat, lng, pLat, pLng);
+    if (d < best) {
+      best = d;
+      bestKm = routeKm[i] + t * (routeKm[i + 1] - routeKm[i]);
+    }
+  }
+  return { dist: best, km: bestKm };
+}
+
+let alleAfstanden = []; // [{poi, dist, km}] voor alle POI's; alleen opnieuw bij nieuwe route/master
+
+function bereken() {
+  alleAfstanden = [];
+  if (master.length && route.length >= 2) {
+    alleAfstanden = master.map((poi) => ({ poi, ...afstandTotRoute(poi.lat, poi.lng) }));
+  }
+  filter();
+}
+
+function filter() {
+  const max = Number($("afstandGetal").value) || 0;
+  const vorige = new Map(resultaat.map((r) => [r.poi.key, r.aan]));
+  resultaat = alleAfstanden
+    .filter((r) => r.dist <= max)
+    .sort((a, b) => a.km - b.km)
+    .map((r) => ({ ...r, aan: vorige.has(r.poi.key) ? vorige.get(r.poi.key) : true }));
+  toonTabel();
+  tekenKaart();
+}
+
+// ─── WEERGAVE ─────────────────────────────────────────────────────────────
+function escHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+const nl = (x, d) => x.toFixed(d).replace(".", ",");
+
+function toonTabel() {
+  const tb = $("resultaat");
+  tb.innerHTML = "";
+  resultaat.forEach((r, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML =
+      `<td><input type="checkbox" data-i="${i}" ${r.aan ? "checked" : ""}></td>` +
+      `<td class="getal">${nl(r.km / 1000, 1)}</td>` +
+      `<td class="getal">${Math.round(r.dist)} m</td>` +
+      `<td>${escHtml(r.poi.name)}</td>` +
+      `<td>${escHtml(r.poi.categories.join(", ") || "Overig")}</td>`;
+    tb.appendChild(tr);
+  });
+  tb.querySelectorAll("input[type=checkbox]").forEach((cb) =>
+    cb.addEventListener("change", (e) => { resultaat[e.target.dataset.i].aan = e.target.checked; werkSamenvattingBij(); tekenKaart(); }));
+  werkSamenvattingBij();
+}
+
+function werkSamenvattingBij() {
+  const aan = resultaat.filter((r) => r.aan).length;
+  let tekst;
+  if (!master.length && !route.length) tekst = "Laad een masterlijst en een route.";
+  else if (!master.length) tekst = "Laad nog een masterlijst.";
+  else if (!route.length) tekst = "Laad nog een GPX-route.";
+  else tekst = `${resultaat.length} van de ${master.length} POI's liggen binnen ${$("afstandGetal").value} m van de route; ${aan} aangevinkt voor de download.`;
+  $("samenvatting").textContent = tekst;
+  $("downloadKnop").disabled = aan === 0;
+}
+
+let kaart = null, kaartLagen = null;
+function tekenKaart() {
+  if (!window.L) return; // kaart niet beschikbaar (bijv. offline); de rest werkt gewoon
+  if (!kaart) {
+    kaart = L.map("kaart").setView([52.1, 5.3], 7);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19, attribution: "&copy; OpenStreetMap-bijdragers",
+    }).addTo(kaart);
+    kaartLagen = L.layerGroup().addTo(kaart);
+  }
+  kaartLagen.clearLayers();
+  const gekozen = new Set(resultaat.filter((r) => r.aan).map((r) => r.poi.key));
+  const grenzen = [];
+  master.forEach((p) => {
+    const aan = gekozen.has(p.key);
+    L.circleMarker([p.lat, p.lng], {
+      radius: aan ? 7 : 4, color: aan ? "#16a34a" : "#9ca3af",
+      fillOpacity: aan ? 0.9 : 0.5, weight: aan ? 2 : 1,
+    }).bindTooltip(p.name).addTo(kaartLagen);
+    if (!route.length) grenzen.push([p.lat, p.lng]);
+  });
+  if (route.length) {
+    const lijn = L.polyline(route, { color: "#2563eb", weight: 4 }).addTo(kaartLagen);
+    kaart.fitBounds(lijn.getBounds(), { padding: [20, 20] });
+  } else if (grenzen.length) {
+    kaart.fitBounds(grenzen, { padding: [20, 20] });
+  }
+}
+
+// ─── CSV MAKEN (zelfde opbouw als de export in de app: src/hooks/useGpx.js) ─
+// Puntkomma als scheidingsteken, tekst tussen dubbele aanhalingstekens,
+// één regel per categorie, UTF-8 BOM en CRLF-regeleinden.
+function maakCSV(rijen, modus, routeCat) {
+  const esc = (s) => (s || "").replace(/"/g, '""').replace(/[\r\n\t]/g, " ").trim();
+  const q = (s) => `"${esc(s)}"`;
+  const regels = [];
+  for (const { poi } of rijen) {
+    let cats = poi.categories.length ? [...poi.categories] : ["Overig"];
+    if (modus === "vervang" && routeCat) cats = [routeCat];
+    if (modus === "erbij" && routeCat && !cats.includes(routeCat)) cats.push(routeCat);
+    for (const cat of cats) {
+      regels.push(`${poi.lat};${poi.lng};${q(poi.pluscode)};${q(poi.name)};${q(poi.desc)};${q(cat)};${poi.radius || 0};${q(poi.mp3)}`);
+    }
+  }
+  return "﻿" + "lat;lng;pluscode;name;desc;category;radius;mp3\r\n" + regels.join("\r\n");
+}
+
+$("downloadKnop").addEventListener("click", () => {
+  const rijen = resultaat.filter((r) => r.aan);
+  const routeCat = $("routeCat").value.trim();
+  const csv = maakCSV(rijen, $("catModus").value, routeCat);
+  const veiligeNaam = (routeNaam || "route").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^A-Za-z0-9\-]+/g, "_").replace(/^_+|_+$/g, "") || "route";
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `EuroPoi_${veiligeNaam}_${$("afstandGetal").value}m.csv`;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+});
+
+// ─── BEDIENING ────────────────────────────────────────────────────────────
+$("afstandSchuif").addEventListener("input", (e) => { $("afstandGetal").value = e.target.value; filter(); });
+$("afstandGetal").addEventListener("input", (e) => {
+  const v = Number(e.target.value);
+  if (v >= 50 && v <= 5000) $("afstandSchuif").value = v;
+  filter();
+});
+$("allesAan").addEventListener("click", () => { resultaat.forEach((r) => (r.aan = true)); toonTabel(); tekenKaart(); });
+$("allesUit").addEventListener("click", () => { resultaat.forEach((r) => (r.aan = false)); toonTabel(); tekenKaart(); });
+
+// ─── START ────────────────────────────────────────────────────────────────
+(function start() {
+  // Ingesloten in een andere site (bijv. www.europoi.nl)? Toon dan een link
+  // naar de volledige pagina, voor als downloaden in het kader niet mag.
+  try { if (window.self !== window.top) { $("volledigScherm").hidden = false; $("volledigScherm").href = location.href; } }
+  catch (e) { $("volledigScherm").hidden = false; }
+  tekenKaart();
+  haalCollectie();
+})();
+</script>
+</body>
+</html>
