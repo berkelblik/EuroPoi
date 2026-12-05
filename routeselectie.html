@@ -57,6 +57,8 @@
     <h1>EuroPoi Routeselectie</h1>
     <p>Kies uit je POI-masterlijst de POI's langs een GPX-route en bewaar ze als EuroPoi-CSV.</p>
   </div>
+  <a id="volledigScherm" href="routeselectie.html" target="_blank" rel="noopener" hidden
+     style="margin-left:auto;color:#fff;font-size:.85rem;white-space:nowrap">Open in nieuw venster &#8599;</a>
 </header>
 
 <main>
@@ -545,6 +547,10 @@ $("allesUit").addEventListener("click", () => { resultaat.forEach((r) => (r.aan 
 
 // ─── START ────────────────────────────────────────────────────────────────
 (function start() {
+  // Ingesloten in een andere site (bijv. www.europoi.nl)? Toon dan een link
+  // naar de volledige pagina, voor als downloaden in het kader niet mag.
+  try { if (window.self !== window.top) { $("volledigScherm").hidden = false; $("volledigScherm").href = location.href; } }
+  catch (e) { $("volledigScherm").hidden = false; }
   tekenKaart();
   haalCollectie();
 })();
