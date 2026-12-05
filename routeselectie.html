@@ -266,7 +266,10 @@ function leesMaster(tekst) {
     }
     if (!isNum(lat) || !isNum(lng)) { overgeslagen++; continue; }
     if (!plus) plus = encPlus(lat, lng);
-    const key = normPlus(plus);
+    // Sleutel = pluscode + naam: twee verschillende POI's met toevallig dezelfde
+    // pluscode blijven zo apart; dezelfde POI met meerdere categorieën wordt één.
+    const naam = get(ix.name) || "POI";
+    const key = normPlus(plus) + "|" + naam.toLowerCase();
     const cat = get(ix.cat);
     if (perSleutel.has(key)) {
       const p = perSleutel.get(key);
@@ -274,7 +277,7 @@ function leesMaster(tekst) {
     } else {
       perSleutel.set(key, {
         key, lat, lng, pluscode: plus,
-        name: get(ix.name) || "POI",
+        name: naam,
         desc: get(ix.desc),
         categories: cat ? [cat] : [],
         radius: parseInt(get(ix.rad), 10) || 0,
