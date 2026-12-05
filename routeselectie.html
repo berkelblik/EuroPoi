@@ -7,8 +7,8 @@
 <link rel="icon" href="favicon.ico">
 <!--
   EuroPoi Routeselectie
-  Kiest uit een POI-masterlijst (EuroPoi-CSV) die POI's die binnen een gekozen
-  afstand van een GPX-route liggen en lever die als EuroPoi-CSV.
+  Kiest uit een POI-masterlijst (EuroPoi-CSV) de POI's die binnen een gekozen
+  afstand van een GPX-route liggen en levert die als EuroPoi-CSV.
   Alles gebeurt in de browser: er wordt niets naar een server gestuurd.
   Copyright (C) 2025-2026 Peter Drukker. Licentie: GPL-3.0-only.
 -->
@@ -486,22 +486,22 @@ function tekenKaart() {
     kaartLagen = L.layerGroup().addTo(kaart);
   }
   kaartLagen.clearLayers();
+  // Zolang er nog geen route is geladen blijft de kaart leeg:
+  // geen stippen van de hele collectie.
+  if (!route.length) {
+    kaart.setView([52.1, 5.3], 7);
+    return;
+  }
   const gekozen = new Set(resultaat.filter((r) => r.aan).map((r) => r.poi.key));
-  const grenzen = [];
   master.forEach((p) => {
     const aan = gekozen.has(p.key);
     L.circleMarker([p.lat, p.lng], {
       radius: aan ? 7 : 4, color: aan ? "#16a34a" : "#9ca3af",
       fillOpacity: aan ? 0.9 : 0.5, weight: aan ? 2 : 1,
     }).bindTooltip(p.name).addTo(kaartLagen);
-    if (!route.length) grenzen.push([p.lat, p.lng]);
   });
-  if (route.length) {
-    const lijn = L.polyline(route, { color: "#2563eb", weight: 4 }).addTo(kaartLagen);
-    kaart.fitBounds(lijn.getBounds(), { padding: [20, 20] });
-  } else if (grenzen.length) {
-    kaart.fitBounds(grenzen, { padding: [20, 20] });
-  }
+  const lijn = L.polyline(route, { color: "#2563eb", weight: 4 }).addTo(kaartLagen);
+  kaart.fitBounds(lijn.getBounds(), { padding: [20, 20] });
 }
 
 // ─── CSV MAKEN (zelfde opbouw als de export in de app: src/hooks/useGpx.js) ─
