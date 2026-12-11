@@ -230,8 +230,8 @@ APP & TOEGANG:
 - Live op https://app.europoi.nl
 - Werkt op telefoon, tablet en desktop via de browser
 - Installeerbaar als PWA via "Toevoegen aan startscherm"
-- De webversie op https://app.europoi.nl is de Lite-versie, op dit moment v1.8.3 Lite
-- Er is daarnaast een Android-app (APK): v1.8.3 (volledige versie) en v1.8.3 Lite. Nieuwe gebruikers krijgen de Lite-versie; die is te downloaden via www.europoi.nl. De volledige versie is niet openbaar te downloaden
+- De webversie op https://app.europoi.nl is de Lite-versie, op dit moment v1.9.0 Lite
+- Er is daarnaast een Android-app (APK): v1.9.0 (volledige versie) en v1.9.0 Lite. Nieuwe gebruikers krijgen de Lite-versie; die is te downloaden via www.europoi.nl. De volledige versie is niet openbaar te downloaden
 - Vanaf v1.7.9 toont de Android-app het EuroPoi-logo (kaart met gekleurde speld) als app-icoon op het startscherm van de telefoon. Zie je nog het oude blauwe kruis-icoon, dan staat er een oudere versie op de telefoon
 - In versies vóór v1.7.10 kon het scherm wit blijven na een tik op het potlood (POI bewerken) bij een POI met een eigen geluidsbestand. Dat is opgelost in v1.7.10: installeer de nieuwste versie, of druk in de browser op Ctrl+Shift+R
 - De webversie en de Android-app hebben dezelfde functies; nieuwe functies kunnen soms eerst in de Android-app verschijnen
@@ -265,6 +265,7 @@ AUDIO HIËRARCHIE:
 3. Individueel geüpload audiobestand
 4. ElevenLabs TTS (vereist API-sleutel)
    - Vanaf v1.8.3 staat in Instellingen, blok ElevenLabs, het vinkje 'ElevenLabs-stem gebruiken'. Vinkje uit = ElevenLabs gepauzeerd (label 'Gepauzeerd'): de telefoonstem leest voor, de API-sleutel en stem-ID blijven bewaard, en er gaan geen aanvragen (kosten) naar ElevenLabs. Het blijft uit tot je het vinkje weer aanzet, ook na afsluiten of een update. Eigen geluidsbestanden blijven gewoon werken
+   - Vanaf v1.9.0 toont het label bij AUDIO in het bewerkscherm van een POI de bron die echt gebruikt wordt (1 · CSV/URL, 2 · Bulk, 3 · Individueel bestand, ElevenLabs of telefoonstem)
    - Wordt ElevenLabs overgeslagen, dan staat de reden in het logboek: 'gepauzeerd (instelling)', 'geen internet', 'geen sleutel of stem-ID', 'quota uitgeput' of 'overgeslagen: scherm verborgen'
 5. Ingebouwde browser/apparaat TTS stem
 
@@ -348,7 +349,9 @@ ACHTERGROND-GPS (SCHERM UIT) — vanaf v1.8.0, alleen de Android-app:
 - Vanaf v1.8.1 vraagt EuroPoi bij de start zelf om toestemming voor meldingen. Geweigerd? Zet ze aan via Instellingen → Apps → EuroPoi → Meldingen. Deze instelling blijft bewaard, ook na afsluiten of een update; alleen na verwijderen en opnieuw installeren moet het opnieuw
 - Het logboek toont 'Meldingen: toegestaan' of 'geweigerd', en elke minuut 'GPS: positie ontvangen [scherm verborgen]' zolang EuroPoi niet in beeld is
 - Begon je met het scherm uit, zet het scherm dan één keer aan: de GPS start dan opnieuw en werkt daarna ook met het scherm uit
-- Met het scherm uit wordt de tekst voorgelezen met de stem van de telefoon. Een eigen geluidsbestand of ElevenLabs werkt met het scherm uit nog niet. Tot en met v1.8.2 probeerde EuroPoi die eerst, wat 15 seconden of meer stilte gaf; vanaf v1.8.3 volgt direct na de aankondiging de telefoonstem (logboek: 'ElevenLabs/mp3 overgeslagen: scherm verborgen'). Ook de fietsbel klinkt met het scherm uit nog niet
+- Vanaf v1.9.0 klinken met het scherm uit (of met een andere app vooraan) ook een eigen mp3-link (bijv. Dropbox), bulk- en eigen opnames en de ElevenLabs-stem. Dat gaat via een eigen Android-afspeler in de app. De volgorde blijft: mp3-link, bulk-opname, eigen opname, ElevenLabs, telefoonstem. Lukt een bron niet, dan volgt de volgende; de reden staat in het logboek (bijv. 'mp3-link: speelt via Android' of 'begon niet binnen 10 s')
+- Muziek van andere apps (bijv. Spotify) wordt vanaf v1.9.0 zachter gezet zolang EuroPoi met het scherm uit voorleest (logboek: 'Muziek zachter: ja')
+- In v1.8.3 werd met het scherm uit altijd de telefoonstem gebruikt (logboek: 'ElevenLabs/mp3 overgeslagen: scherm verborgen'); in de webversie is dat nog steeds zo. De fietsbel klinkt met het scherm uit nog niet
 - Vanaf v1.8.3 tonen de logregels met het scherm uit de juiste tijd (daarvoor kregen ze allemaal de tijd waarop je de app weer opende)
 - In het logboek staat '[scherm verborgen]' bij een POI die met het scherm uit is gemeld
 - Op Xiaomi/Poco-telefoons (HyperOS/MIUI): zet bij batterijbesparing voor EuroPoi 'Geen beperkingen', anders kan Android de app stoppen
