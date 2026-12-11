@@ -230,8 +230,8 @@ APP & TOEGANG:
 - Live op https://app.europoi.nl
 - Werkt op telefoon, tablet en desktop via de browser
 - Installeerbaar als PWA via "Toevoegen aan startscherm"
-- De webversie op https://app.europoi.nl is de Lite-versie, op dit moment v1.9.1 Lite
-- Er is daarnaast een Android-app (APK): v1.9.1 (volledige versie) en v1.9.1 Lite. Nieuwe gebruikers krijgen de Lite-versie; die is te downloaden via www.europoi.nl. De volledige versie is niet openbaar te downloaden
+- De webversie op https://app.europoi.nl is de Lite-versie, op dit moment v1.9.3 Lite
+- Er is daarnaast een Android-app (APK): v1.9.3 (volledige versie) en v1.9.3 Lite. Nieuwe gebruikers krijgen de Lite-versie; die is te downloaden via www.europoi.nl. De volledige versie is niet openbaar te downloaden
 - Vanaf v1.7.9 toont de Android-app het EuroPoi-logo (kaart met gekleurde speld) als app-icoon op het startscherm van de telefoon. Zie je nog het oude blauwe kruis-icoon, dan staat er een oudere versie op de telefoon
 - In versies vóór v1.7.10 kon het scherm wit blijven na een tik op het potlood (POI bewerken) bij een POI met een eigen geluidsbestand. Dat is opgelost in v1.7.10: installeer de nieuwste versie, of druk in de browser op Ctrl+Shift+R
 - De webversie en de Android-app hebben dezelfde functies; nieuwe functies kunnen soms eerst in de Android-app verschijnen
@@ -352,6 +352,8 @@ ACHTERGROND-GPS (SCHERM UIT) — vanaf v1.8.0, alleen de Android-app:
 - Vanaf v1.9.0 klinken met het scherm uit (of met een andere app vooraan) ook een eigen mp3-link (bijv. Dropbox), bulk- en eigen opnames en de ElevenLabs-stem. Dat gaat via een eigen Android-afspeler in de app. De volgorde blijft: mp3-link, bulk-opname, eigen opname, ElevenLabs, telefoonstem. Lukt een bron niet, dan volgt de volgende; de reden staat in het logboek (bijv. 'mp3-link: speelt via Android' of 'begon niet binnen 10 s')
 - Let op: in v1.9.0 werd de Android-afspeler nog niet geladen (zelfde voor het eco-onderdeel en de meldingen-toestemming); dat is opgelost in v1.9.1. Bij de start staat in het logboek 'Android-onderdelen: Audio ja, Eco ja, Melding ja'
 - Installeren: tot en met v1.9.0 had elke APK een andere handtekening, waardoor Android een update over de oude versie heen weigerde en je eerst moest verwijderen (instellingen zoals de ElevenLabs-sleutel gaan dan verloren). Vanaf v1.9.1 is de handtekening vast: daarna kun je elke nieuwe versie gewoon over de oude heen installeren, ook wisselen tussen Lite en volledig. Naar v1.9.1 moet nog één keer eerst verwijderd worden
+- Vanaf v1.9.2 blijft het logboek bewaard, ook als de app opnieuw start of door Android wordt gestopt (laatste 300 regels). Bij elke start staat er een scheidingsregel '— EuroPoi … opnieuw gestart (datum tijd) —'. Tip: kopieer het logboek na een rit via Instellingen, Logs kopiëren
+- Vanaf v1.9.3: met het scherm uit kon het na de aankondiging stil blijven en kwamen volgende POI's niet meer aan bod (de app wachtte eindeloos op het signaal dat de telefoonstem klaar was). Nu heeft dat wachten een tijdslimiet en houdt één POI de spraak hoogstens 4 minuten bezet
 - Muziek van andere apps (bijv. Spotify) wordt vanaf v1.9.0 zachter gezet zolang EuroPoi met het scherm uit voorleest (logboek: 'Muziek zachter: ja')
 - In v1.8.3 werd met het scherm uit altijd de telefoonstem gebruikt (logboek: 'ElevenLabs/mp3 overgeslagen: scherm verborgen'); in de webversie is dat nog steeds zo. De fietsbel klinkt met het scherm uit nog niet
 - Vanaf v1.8.3 tonen de logregels met het scherm uit de juiste tijd (daarvoor kregen ze allemaal de tijd waarop je de app weer opende)
