@@ -230,8 +230,8 @@ APP & TOEGANG:
 - Live op https://app.europoi.nl
 - Werkt op telefoon, tablet en desktop via de browser
 - Installeerbaar als PWA via "Toevoegen aan startscherm"
-- De webversie op https://app.europoi.nl is de Lite-versie, op dit moment v1.9.16 Lite
-- Er is daarnaast een Android-app (APK): v1.9.16 (volledige versie) en v1.9.16 Lite. Nieuwe gebruikers krijgen de Lite-versie; die is te downloaden via www.europoi.nl. De volledige versie is niet openbaar te downloaden
+- De webversie op https://app.europoi.nl is de Lite-versie, op dit moment v1.9.17 Lite
+- Er is daarnaast een Android-app (APK): v1.9.17 (volledige versie) en v1.9.17 Lite. Nieuwe gebruikers krijgen de Lite-versie; die is te downloaden via www.europoi.nl. De volledige versie is niet openbaar te downloaden
 - Vanaf v1.7.9 toont de Android-app het EuroPoi-logo (kaart met gekleurde speld) als app-icoon op het startscherm van de telefoon. Zie je nog het oude blauwe kruis-icoon, dan staat er een oudere versie op de telefoon
 - In versies vóór v1.7.10 kon het scherm wit blijven na een tik op het potlood (POI bewerken) bij een POI met een eigen geluidsbestand. Dat is opgelost in v1.7.10: installeer de nieuwste versie, of druk in de browser op Ctrl+Shift+R
 - De webversie en de Android-app hebben dezelfde functies; nieuwe functies kunnen soms eerst in de Android-app verschijnen
@@ -240,9 +240,9 @@ APP & TOEGANG:
 
 CSV-BESTAND (POI-invoer):
 - Scheidingsteken: puntkomma (;)
-- Veldnamen (exact, kleine letters): lat;lng;pluscode;name;desc;category;radius;mp3;lang (de kolom lang is er sinds v1.9.14; oude bestanden met 8 kolommen, zonder lang, werken gewoon)
+- Veldnamen (exact, kleine letters): lat;lng;pluscode;name;desc;category;radius;mp3;lang;namelang (de kolom lang is er sinds v1.9.14, namelang sinds v1.9.17; oude bestanden met 8 of 9 kolommen werken gewoon)
 - Verplichte velden: pluscode en name
-- Facultatief: lat, lng (worden berekend uit pluscode), desc, category, radius, mp3, lang
+- Facultatief: lat, lng (worden berekend uit pluscode), desc, category, radius, mp3, lang, namelang
 - Tekstvelden met komma's: vanaf versie v1.7.8 is dat geen probleem meer als de kopregel puntkomma's gebruikt. Dubbele aanhalingstekens eromheen mogen nog steeds: "Eisenach, Bachhaus"
 - In oudere versies (zoals de webversie v1.0.0) kon een komma zonder aanhalingstekens de kolommen laten verschuiven: dan kwam een stuk beschrijving bij de categorie of bij audio terecht. Oplossing: POI verwijderen en de CSV opnieuw inlezen met v1.7.8 of nieuwer
 - Pluscode is de sleutel van een POI (samenvoegen, Bulk audio). Plek bij inlezen (vanaf v1.9.15): staan lat en lng in de CSV en liggen ze in het vak van de pluscode, dan gebruikt EuroPoi lat/lng (op ± 0,1 m nauwkeurig). Ontbreken ze of liggen ze buiten het vak (bijv. pluscode in een spreadsheet aangepast), dan wint de pluscode en komt de POI in het midden van het pluscodevak. Een pluscode van 11 tekens (zoals WikiPoi schrijft) is ± 1 m nauwkeurig, een van 10 tekens ± 14 bij 9 m. Tot en met v1.9.14 kwam een POI altijd op de zuidwesthoek van het vak (gemiddeld ± 9 m, hoogstens ± 16 m ernaast); POI's die al in EuroPoi staan verschuiven pas als je de CSV opnieuw inleest
@@ -253,6 +253,7 @@ CSV-BESTAND (POI-invoer):
 - Radius 0 = standaard: wandelaar 30m, fietser 100m, motorrijder 160m
 - mp3: directe URL naar audiobestand (Dropbox, Google Drive)
 - lang (vanaf v1.9.14): de taal van de beschrijving (desc), als korte taalcode: de, fr, en, nl, of bijv. pt-BR. Leeg = de bedieningstaal van de app. Een ongeldige waarde (bijv. 'Duits') telt als leeg. De telefoonstem leest de beschrijving dan voor in die taal (een Duitse tekst met een Duitse stem); de aankondiging (naam, afstand, richting) blijft in de bedieningstaal. Heeft de telefoon geen stem voor die taal, dan gebruikt EuroPoi de bedieningstaal (staat in het logboek). Een mp3 of ElevenLabs-opname verandert niet. WikiPoi schrijft deze kolom ook, zodat de taal bij uitwisselen meegaat. In het bewerkscherm van een POI heet het veld 'Taal van de tekst'; vanaf v1.9.16 is dat een keuzelijst met de talen voluit (Duits, Frans, ...), bovenaan 'Bedieningstaal'. In de CSV vul je de korte taalcode in (de, fr, en, nl), niet de naam voluit en niet het landnummer: een land en een taal vallen vaak niet samen (België, Zwitserland)
+- namelang (vanaf v1.9.17): de taal van de naam (name), ook als korte taalcode, bijv. fr voor 'Charleville-Mézières' of de voor 'Burg Altena'. Leeg = de bedieningstaal. Bij een POI spreekt de telefoonstem dan eerst de naam uit in die taal, na een korte pauze volgt 'Op 80 meter. Op 2 uur.' in de bedieningstaal. Is namelang leeg of gelijk aan de bedieningstaal, dan klinkt alles als één zin zoals vroeger. Heeft een POI geen beschrijving, dan wordt de naam als toelichting ook in de taal van de naam voorgelezen. In het bewerkscherm heet het veld 'Taal van de naam' (keuzelijst, direct onder de naam). WikiPoi schrijft deze kolom ook. lang en namelang kunnen verschillen: een Franse plaatsnaam met een Nederlandse beschrijving heeft namelang fr en lang nl
 
 PLUSCODE:
 - Open Location Code formaat, bijv. 9F4845RW+G2
@@ -370,6 +371,7 @@ ACHTERGROND-GPS (SCHERM UIT) — vanaf v1.8.0, alleen de Android-app:
 - Vanaf v1.9.14: nieuwe CSV-kolom lang (taal van de beschrijving, bijv. de of fr). De telefoonstem leest een Duitse of Franse beschrijving dan voor met een Duitse of Franse stem; de aankondiging blijft in de bedieningstaal. Ook in het bewerkscherm ('Taal van de tekst') en in de export
 - Vanaf v1.9.15: ingelezen POI's staan op de juiste plek: lat/lng uit de CSV als die bij de pluscode passen, anders het midden van het pluscodevak (eerder de hoek, tot 16 m ernaast). Ook bij Opslaan in het bewerkscherm verschuift een POI niet meer
 - Vanaf v1.9.16: 'Taal van de tekst' in het bewerkscherm is een keuzelijst met de talen voluit; EuroPoi bewaart op de achtergrond de korte code
+- Vanaf v1.9.17: nieuwe CSV-kolom namelang (taal van de naam). De naam wordt uitgesproken met de stem van die taal, de afstand en richting blijven in de bedieningstaal, met een korte pauze ertussen. Ook in het bewerkscherm ('Taal van de naam') en in de export
 - Vanaf v1.9.6 kijkt EuroPoi vooruit: ongeveer 500 meter vóór de cirkel van de volgende POI. Staat de audio al op de telefoon, dan hoeft er niets. Zo niet, dan controleert EuroPoi de verbinding en haalt de mp3 of de ElevenLabs-opname alvast op, zodat die in de cirkel direct klinkt. In het logboek staat dan 'Vooruit: <POI> → op telefoon / mp3 opgehaald / ElevenLabs-opname alvast gemaakt / telefoonstem (geen internet)'. Let op: een vooruit gemaakte ElevenLabs-opname kost tegoed, ook als je de cirkel uiteindelijk niet binnenrijdt
 - Vanaf v1.9.6: op de POI-kaart en in het bewerkscherm staat '📱 Op telefoon' (audio staat op de telefoon, geen internet nodig) of '🌐 Alleen online' (alleen een link of ElevenLabs). In Instellingen, Klaar voor vertrek: 'Alle opgeslagen audio wissen' (eerst bevestigen, met aantal POI's en MB; tekst, links en POI's blijven) en de opslag uitgesplitst naar eigen opnames en opnamen voor onderweg. In het bewerkscherm van een POI: 'Audio van deze POI van de telefoon wissen' (de link blijft)
 - Audio op de telefoon (bulk, individueel bestand, opnamen voor onderweg) staat als Base64 in de database van EuroPoi op de telefoon (ongeveer een derde groter dan de mp3). Het blijft bewaard bij afsluiten, telefoon uit en installeren over de oude versie heen. Het verdwijnt bij WIS, bij verwijderen van de app, bij 'Gegevens/Opslag wissen' en mogelijk door de opschoon-app van Xiaomi. Lokale audio gaat niet mee in de CSV-export: bewaar de originele mp3's en links ook zelf
@@ -415,7 +417,7 @@ Stap 1 — Tik op de IMPORT knop in de app.
 Stap 2 — Selecteer je CSV-bestand op je telefoon.
 Stap 3 — De POIs verschijnen direct op de kaart.
 
-Tip: Zorg dat je CSV-bestand de juiste kolomnamen heeft: lat;lng;pluscode;name;desc;category;radius;mp3;lang (lang mag ontbreken)"
+Tip: Zorg dat je CSV-bestand de juiste kolomnamen heeft: lat;lng;pluscode;name;desc;category;radius;mp3;lang;namelang (lang en namelang mogen ontbreken)"
 
 Schrijf altijd zo — kort, overzichtelijk en goed leesbaar.
 
