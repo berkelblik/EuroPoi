@@ -51,12 +51,15 @@
   .klein { font-size:.8rem; color:var(--grijs); }
   .samenvatting { font-weight:600; }
   footer { text-align:center; font-size:.8rem; color:var(--grijs); padding:16px; }
+  main > * { min-width:0; }
   label.keuze { display:inline-flex; align-items:center; gap:6px; font-size:.95rem; cursor:pointer; }
   .vialijst { list-style:none; padding:0; margin:10px 0; max-height:260px; overflow:auto; }
   .vialijst li { display:flex; align-items:center; gap:6px; padding:4px 0; border-bottom:1px solid var(--rand); font-size:.9rem; }
   .vialijst .nr { background:#ea580c; color:#fff; border-radius:50%; width:22px; height:22px; flex-shrink:0;
                   display:inline-flex; align-items:center; justify-content:center; font-size:.75rem; font-weight:600; }
-  .vialijst .nm { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; cursor:pointer; }
+  .vialijst .nm { flex:1; min-width:0; cursor:pointer; line-height:1.3; }
+  .vialijst .nm b { font-weight:600; overflow-wrap:anywhere; }
+  .vialijst .nm small { display:block; color:var(--grijs); font-size:.8rem; }
   .vialijst button { padding:2px 9px; font-size:.85rem; }
   .nrIcoon { background:#ea580c; color:#fff; border:2px solid #fff; border-radius:50%; font-size:11px; font-weight:700;
              display:flex; align-items:center; justify-content:center; box-shadow:0 0 3px rgba(0,0,0,.5); }
@@ -103,6 +106,10 @@
     <div id="modusMaak" hidden style="margin-top:12px">
       <p class="info" style="margin-top:0">Klik op de kaart hieronder de POI's aan waar de route langs moet gaan
         (nog een keer klikken = weghalen). Het eerste punt is het startpunt.</p>
+      <div class="rij">
+        <label for="themaFilter">Thema op de kaart:</label>
+        <select id="themaFilter"><option value="">Alle categorieën</option></select>
+      </div>
       <ol class="vialijst" id="viaLijst"></ol>
       <div class="rij">
         <button class="licht" id="viaOptimaal" title="Kortste volgorde vanaf het startpunt">Volgorde optimaliseren</button>
@@ -353,6 +360,7 @@ function laadMasterTekst(tekst, bron) {
     const r = leesMaster(tekst);
     master = r.pois;
     via = via.filter((k) => master.some((p) => p.key === k)); // routepunten die niet meer bestaan vervallen
+    vulThemaFilter();
     toonVia();
     $("masterInfo").innerHTML =
       `<span class="ok">&#10003; ${master.length} POI's geladen</span> uit ${r.regels} regels (${bron})` +
@@ -463,6 +471,24 @@ let routeHoogte = [];     // hoogte (m) per routepunt, alleen bij een gemaakte r
 
 const poiVan = (key) => master.find((p) => p.key === key);
 
+// Naam + categorie, voor tooltips op de kaart
+const poiLabel = (p) => `<b>${escHtml(p.name)}</b><br><small>${escHtml(p.categories.join(", ") || "Overig")}</small>`;
+
+// Keuzelijst "Thema op de kaart" vullen met de categorieën uit de masterlijst
+function vulThemaFilter() {
+  const sel = $("themaFilter"), vorige = sel.value;
+  const cats = [...new Set(master.flatMap((p) => p.categories))].sort((a, b) => a.localeCompare(b, "nl"));
+  sel.innerHTML = '<option value="">Alle categorieën</option>' +
+    cats.map((c) => `<option${c === vorige ? " selected" : ""}>${escHtml(c)}</option>`).join("");
+}
+$("themaFilter").addEventListener("change", () => {
+  tekenKaart();
+  const t = $("themaFilter").value;
+  const zichtbaar = master.filter((p) => !t || p.categories.includes(t));
+  if (modus === "maak" && !route.length && kaart && zichtbaar.length)
+    kaart.fitBounds(L.latLngBounds(zichtbaar.map((p) => [p.lat, p.lng])), { padding: [20, 20], maxZoom: 14 });
+});
+
 function toonVia() {
   const ol = $("viaLijst");
   if (!via.length) {
@@ -471,7 +497,8 @@ function toonVia() {
     ol.innerHTML = via.map((key, i) => {
       const p = poiVan(key);
       return `<li><span class="nr">${i + 1}</span>` +
-        `<span class="nm" data-zoom="${i}" title="${escHtml(p ? p.name : "")}">${escHtml(p ? p.name : "?")}</span>` +
+        `<span class="nm" data-zoom="${i}" title="Toon op de kaart"><b data-zoom="${i}">${escHtml(p ? p.name : "?")}</b>` +
+        `<small data-zoom="${i}">${escHtml(p ? (p.categories.join(", ") || "Overig") : "")}</small></span>` +
         `<button class="licht" data-op="${i}" title="Omhoog" ${i === 0 ? "disabled" : ""}>&uarr;</button>` +
         `<button class="licht" data-neer="${i}" title="Omlaag" ${i === via.length - 1 ? "disabled" : ""}>&darr;</button>` +
         `<button class="licht" data-weg="${i}" title="Weghalen">&times;</button></li>`;
@@ -724,12 +751,15 @@ function tekenKaart() {
     return;
   }
   const gekozen = new Set(resultaat.filter((r) => r.aan).map((r) => r.poi.key));
+  const thema = modus === "maak" ? $("themaFilter").value : "";
   master.forEach((p) => {
     const aan = gekozen.has(p.key);
+    // Themafilter: alleen POI's van het gekozen thema, plus wat al geselecteerd of routepunt is
+    if (thema && !aan && !via.includes(p.key) && !p.categories.includes(thema)) return;
     const m = L.circleMarker([p.lat, p.lng], {
       radius: aan ? 7 : (modus === "maak" ? 6 : 4), color: aan ? "#16a34a" : "#9ca3af",
       fillOpacity: aan ? 0.9 : 0.5, weight: aan ? 2 : 1,
-    }).bindTooltip(p.name).addTo(kaartLagen);
+    }).bindTooltip(poiLabel(p)).addTo(kaartLagen);
     if (modus === "maak") m.on("click", () => wisselVia(p.key));
   });
   if (modus === "maak") {
@@ -739,7 +769,7 @@ function tekenKaart() {
       L.marker([p.lat, p.lng], {
         icon: L.divIcon({ className: "nrIcoon", html: String(i + 1), iconSize: [22, 22] }),
         zIndexOffset: 1000,
-      }).bindTooltip(p.name).on("click", () => wisselVia(key)).addTo(kaartLagen);
+      }).bindTooltip(`${i + 1}. ` + poiLabel(p)).on("click", () => wisselVia(key)).addTo(kaartLagen);
     });
   }
   if (route.length) {
