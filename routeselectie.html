@@ -298,15 +298,23 @@ function leesMaster(tekst) {
   const sep = (regels[0].match(/;/g) || []).length >= (regels[0].match(/,/g) || []).length ? ";" : ",";
   const kop = parseCSVLine(regels[0], sep).map((c) => c.toLowerCase().replace(/"/g, ""));
   const ix = { lat: -1, lng: -1, plus: -1, name: -1, desc: -1, cat: -1, rad: -1, mp3: -1 };
+  // 1. Exacte kolomnamen van het EuroPoi-formaat gaan voor. Zo wint "name"
+  //    van extra kolommen als "namelang" in de collectie.
+  const exact = { lat: "lat", lng: "lng", plus: "pluscode", name: "name", desc: "desc", cat: "category", rad: "radius", mp3: "mp3" };
   kop.forEach((x, i) => {
-    if (x.includes("lat")) ix.lat = i;
-    else if (x.includes("lng") || x.includes("lon")) ix.lng = i;
-    else if (x.includes("plus")) ix.plus = i;
-    else if (x.includes("name") || x.includes("naam")) ix.name = i;
-    else if (x.includes("desc") || x.includes("besch")) ix.desc = i;
-    else if (x.includes("cat")) ix.cat = i;
-    else if (x.includes("rad")) ix.rad = i;
-    else if (x.includes("mp3") || x.includes("audio") || x.includes("link")) ix.mp3 = i;
+    for (const [k, naam] of Object.entries(exact)) if (x.trim() === naam && ix[k] < 0) ix[k] = i;
+  });
+  // 2. Daarna ruimer zoeken voor afwijkende koppen; de eerste passende kolom telt.
+  const zet = (k, i) => { if (ix[k] < 0 && !Object.values(ix).includes(i)) ix[k] = i; };
+  kop.forEach((x, i) => {
+    if (x.includes("lat")) zet("lat", i);
+    else if (x.includes("lng") || x.includes("lon")) zet("lng", i);
+    else if (x.includes("plus")) zet("plus", i);
+    else if (x.includes("name") || x.includes("naam")) zet("name", i);
+    else if (x.includes("desc") || x.includes("besch")) zet("desc", i);
+    else if (x.includes("cat")) zet("cat", i);
+    else if (x.includes("rad")) zet("rad", i);
+    else if (x.includes("mp3") || x.includes("audio") || x.includes("link")) zet("mp3", i);
   });
   if (ix.plus < 0 && (ix.lat < 0 || ix.lng < 0))
     throw new Error("geen kolommen lat/lng of pluscode gevonden in de kopregel");
