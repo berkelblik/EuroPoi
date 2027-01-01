@@ -357,12 +357,13 @@ function leesMaster(tekst) {
     // pluscode blijven zo apart; dezelfde POI met meerdere categorieën wordt één.
     const naam = get(ix.name) || "POI";
     const key = normPlus(plus) + "|" + naam.toLowerCase();
-    const cat = get(ix.cat);
+    // Kolom category: meerdere categorieën gescheiden door "|", net als in de app
+    const cats = [...new Set(get(ix.cat).split("|").map((c) => c.trim()).filter(Boolean))];
     // Kolom route: meerdere routenamen gescheiden door "|"
     const routes = get(ix.route).split("|").map((r) => r.trim()).filter(Boolean);
     if (perSleutel.has(key)) {
       const p = perSleutel.get(key);
-      if (cat && !p.categories.includes(cat)) p.categories.push(cat);
+      for (const c of cats) if (!p.categories.includes(c)) p.categories.push(c);
       if (!p.lang) p.lang = taalCode(get(ix.lang));
       if (!p.namelang) p.namelang = taalCode(get(ix.namelang));
       for (const r of routes) if (!p.routes.includes(r)) p.routes.push(r);
@@ -371,7 +372,7 @@ function leesMaster(tekst) {
         key, lat, lng, pluscode: plus,
         name: naam,
         desc: get(ix.desc),
-        categories: cat ? [cat] : [],
+        categories: cats,
         radius: parseInt(get(ix.rad), 10) || 0,
         mp3: get(ix.mp3),
         lang: taalCode(get(ix.lang)),
